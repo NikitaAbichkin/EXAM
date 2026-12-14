@@ -1,7 +1,6 @@
 package com.company;
 
-import java.io.PrintWriter;
-
+// Команда "выполнить событие в процессе"
 public class WorkCommand implements Command {
     private final ClientProcess process;
     private final String event;
@@ -12,9 +11,10 @@ public class WorkCommand implements Command {
     }
 
     @Override
-    public void execute(PrintWriter out) {
+    public String execute() {
         if (!Executor.getInstance().work(process, event)) {
-            out.println("Такого  действия нет");
+            return "Такого события нет: " + event;
         }
+        return null;
     }
 }

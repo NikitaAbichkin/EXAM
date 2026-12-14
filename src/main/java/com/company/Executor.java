@@ -7,7 +7,7 @@ import java.util.List;
 public class Executor {
     private static final Executor INSTANCE = new Executor();
 
-    // Базовая машина (прототип): клиенты получают её клоны.
+    // Базовая машина: новые клиенты получают её клоны.
     // volatile: после reload все потоки сразу видят новую машину
     private volatile ClientProcess base;
 
@@ -18,13 +18,13 @@ public class Executor {
         return INSTANCE;
     }
 
-    // Загружает схему из файла. Старый объект Rules не меняется,
-    // поэтому уже запущенные процессы живут по старой схеме (душитель)
+    // Загрузить схему из файла
     public void reload(String path) throws IOException {
-        base = new ClientProcess(Rules.readFile(path));
+        base = new ClientProcess(Rules.FarbicSchemaMethod(path));
     }
 
-    // Схема пришла от клиента строками
+    // Загрузить схему из строк (пришли с фронта).
+    // Старые процессы держат старый Rules и живут по старой схеме (паттерн "душитель")
     public void reload(List<String> lines) {
         base = new ClientProcess(Rules.parse(lines));
     }
@@ -34,6 +34,7 @@ public class Executor {
         return base.copy();
     }
 
+    // synchronized по процессу: два запроса одного клиента не перемешаются
     public boolean work(ClientProcess process, String event) {
         synchronized (process) {
             return process.work(event);

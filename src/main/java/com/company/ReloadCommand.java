@@ -1,8 +1,8 @@
 package com.company;
 
-import java.io.PrintWriter;
 import java.util.List;
 
+// Команда "загрузить новую схему"
 public class ReloadCommand implements Command {
     private final List<String> schemaLines;
 
@@ -11,12 +11,12 @@ public class ReloadCommand implements Command {
     }
 
     @Override
-    public void execute(PrintWriter out) {
+    public String execute() {
         try {
             Executor.getInstance().reload(schemaLines);
-            out.println("Схема перезагружена, она действует для новых клиентов");
+            return null;
         } catch (RuntimeException e) {
-            out.println("Неверная схема: " + e);
+            return "Неверная схема: " + e.getMessage();
         }
     }
 }

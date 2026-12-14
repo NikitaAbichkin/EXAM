@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Исполнитель схемы</title>
+  <style>
+    body { font-family: sans-serif; max-width: 640px; margin: 30px auto; padding: 0 12px; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    h1 { font-size: 22px } h2 { margin: 0 0 10px; font-size: 18px }
+    button { padding: 6px 12px; margin: 3px; cursor: pointer }
+    input, textarea { padding: 6px; width: 60%; font-family: monospace }
+    textarea { width: 95%; height: 110px }
+    #error { color: #c00; min-height: 20px }
+    .big { font-size: 28px; font-weight: bold }
+  </style>
+</head>
+<body>
+  <h1>Исполнитель схемы</h1>
+
+  <div class="card">
+    <h2>Клиент</h2>
+    <div>Текущее состояние: <span class="big" id="step">-</span></div>
+    <p>Доступные события (нажми, чтобы выполнить):</p>
+    <div id="actions"></div>
+    <p>Или введи событие вручную (можно неправильное):</p>
+    <input id="manual" placeholder="например: login">
+    <button onclick="send(document.getElementById('manual').value)">Отправить</button>
+    <div id="error"></div>
+    <button onclick="startNew()">Начать новый процесс</button>
+  </div>
+
+  <div class="card">
+    <h2>Схема на сервере</h2>
+    <p>Формат строки: <code>источник:событие:таргет</code>. Новая схема действует только для новых процессов.</p>
+    <textarea id="schema">1:login:3
+2:show:3
+2:logout:1
+3:show:3
+3:input:2
+3:logout:1</textarea><br>
+    <button onclick="loadSchema()">Загрузить схему</button>
+    <span id="schemaMsg"></span>
+  </div>
+
+<script>
+  let sessionId = sessionStorage.getItem("sessionId");
+
+  // Рисуем состояние, пришедшее с сервера
+  function render(s) {
+    document.getElementById("step").textContent = s.step;
+    document.getElementById("error").textContent = s.error || "";
+    const box = document.getElementById("actions");
+    box.innerHTML = "";
+    for (const [event, target] of Object.entries(s.actions)) {
+      const b = document.createElement("button");
+      b.textContent = event + " → " + target;
+      b.onclick = () => send(event);
+      box.appendChild(b);
+    }
+    if (Object.keys(s.actions).length === 0) box.textContent = "(нет событий)";
+  }
+
+  async function startNew() {
+    const s = await (await fetch("/api/start", { method: "POST" })).json();
+    sessionId = s.sessionId;
+    sessionStorage.setItem("sessionId", sessionId);
+    render(s);
+  }
+
+  async function send(event) {
+    const r = await fetch("/api/" + sessionId + "/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: event })
+    });
+    render(await r.json());
+    document.getElementById("manual").value = "";
+  }
+
+  async function loadSchema() {
+    const r = await fetch("/api/schema", {
+      method: "PUT",
+      headers: { "Content-Type": "text/plain" },
+      body: document.getElementById("schema").value
+    });
+    const res = await r.json();
+    document.getElementById("schemaMsg").textContent =
+      res.error ? res.error : "Схема загружена. Нажми «Начать новый процесс».";
+  }
+
+  // При открытии страницы: продолжаем старую сессию или начинаем новую
+  async function init() {
+    if (sessionId) {
+      const r = await fetch("/api/" + sessionId);
+      if (r.ok) { render(await r.json()); return; }
+    }
+    startNew();
+  }
+  init();
+</script>
+</body>
+</html>

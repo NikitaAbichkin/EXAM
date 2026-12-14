@@ -1,8 +1,7 @@
 package com.company;
 
-import java.io.PrintWriter;
-
-// Паттерн Command: сервер вызывает любую команду одинаково, не зная её устройства
+// Паттерн Command: контроллер вызывает любую команду одинаково, не зная её устройства.
+// Возвращает null, если всё хорошо, иначе текст ошибки.
 public interface Command {
-    void execute(PrintWriter out);
+    String execute();
 }
